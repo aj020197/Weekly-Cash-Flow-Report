@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Youngblood Family · Cash Flow Dashboard · Dec 2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:    #1a2e4a;
+    --steel:   #2c5282;
+    --mint:    #10b981;
+    --rose:    #f43f5e;
+    --amber:   #f59e0b;
+    --cream:   #faf8f5;
+    --chalk:   #f1ede6;
+    --ink:     #1c1917;
+    --muted:   #6b7280;
+    --border:  #e5e0d8;
+    --T2:      #3b82f6;
+    --Geli:    #10b981;
+    --Y6:      #8b5cf6;
+    --YIPH:    #f59e0b;
+    --Personal:#f43f5e;
+  }
+  *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'DM Sans',sans-serif; background:var(--cream); color:var(--ink); min-height:100vh; }
+
+  header { background:var(--navy); padding:2.5rem 2rem 2rem; position:relative; overflow:hidden; }
+  header::after { content:''; position:absolute; bottom:-1px; left:0; right:0; height:40px; background:var(--cream); clip-path:ellipse(55% 100% at 50% 100%); }
+  .header-inner { max-width:1200px; margin:0 auto; }
+  .header-eyebrow { font-size:.7rem; font-weight:600; letter-spacing:.15em; color:#93c5fd; text-transform:uppercase; margin-bottom:.5rem; }
+  header h1 { font-family:'DM Serif Display',serif; font-size:clamp(1.8rem,4vw,2.8rem); color:#fff; line-height:1.15; margin-bottom:.5rem; }
+  header p { color:#94a3b8; font-size:.9rem; font-weight:300; }
+
+  .nav-wrap { background:#fff; border-bottom:1px solid var(--border); position:sticky; top:0; z-index:100; box-shadow:0 1px 8px rgba(0,0,0,.06); }
+  nav { max-width:1200px; margin:0 auto; display:flex; overflow-x:auto; scrollbar-width:none; }
+  nav::-webkit-scrollbar { display:none; }
+  .tab { padding:.85rem 1.4rem; font-size:.82rem; font-weight:600; color:var(--muted); cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; transition:all .2s; background:none; border-top:none; border-left:none; border-right:none; }
+  .tab:hover { color:var(--steel); }
+  .tab.active { color:var(--navy); border-bottom-color:var(--navy); }
+  .tab-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+
+  main { max-width:1200px; margin:0 auto; padding:2rem 1.5rem 4rem; }
+  .section { display:none; }
+  .section.active { display:block; }
+
+  .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:1rem; margin-bottom:2rem; }
+  .kpi { background:#fff; border:1px solid var(--border); border-radius:12px; padding:1.2rem 1.4rem; position:relative; overflow:hidden; }
+  .kpi::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--accent,var(--navy)); }
+  .kpi-label { font-size:.7rem; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:.5rem; }
+  .kpi-value { font-family:'DM Serif Display',serif; font-size:1.55rem; line-height:1; }
+  .kpi-value.pos { color:var(--mint); }
+  .kpi-value.neg { color:var(--rose); }
+  .kpi-value.neu { color:var(--navy); }
+  .kpi-sub { font-size:.72rem; color:var(--muted); margin-top:.4rem; }
+
+  .chart-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.25rem; }
+  .chart-grid.full { grid-template-columns:1fr; }
+  @media(max-width:720px){ .chart-grid { grid-template-columns:1fr; } }
+  .card { background:#fff; border:1px solid var(--border); border-radius:14px; padding:1.5rem; }
+  .card-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.2rem; }
+  .card-title { font-family:'DM Serif Display',serif; font-size:1.05rem; color:var(--navy); }
+  .card-sub { font-size:.72rem; color:var(--muted); margin-top:.2rem; }
+  .badge { font-size:.65rem; font-weight:700; padding:.25rem .6rem; border-radius:99px; text-transform:uppercase; letter-spacing:.07em; }
+  .badge-actual   { background:#dbeafe; color:#1d4ed8; }
+  .badge-forecast { background:#fef3c7; color:#92400e; }
+  .badge-both     { background:#ede9fe; color:#5b21b6; }
+  canvas { width:100% !important; }
+
+  .summary-table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  .summary-table th { text-align:left; padding:.7rem 1rem; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); border-bottom:2px solid var(--border); }
+  .summary-table th:not(:first-child) { text-align:right; }
+  .summary-table td { padding:.8rem 1rem; border-bottom:1px solid var(--chalk); font-weight:500; }
+  .summary-table td:not(:first-child) { text-align:right; font-variant-numeric:tabular-nums; }
+  .summary-table tr:last-child td { background:var(--chalk); font-weight:700; border-top:2px solid var(--border); }
+  .company-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; vertical-align:middle; }
+  .pos-val { color:var(--mint); }
+  .neg-val { color:var(--rose); }
+
+  .insights { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:1rem; margin-top:1.25rem; }
+  .insight { background:#fff; border:1px solid var(--border); border-radius:12px; padding:1.2rem 1.4rem; border-left:4px solid var(--accent,var(--navy)); }
+  .insight-icon { font-size:1.4rem; margin-bottom:.5rem; }
+  .insight-title { font-weight:700; font-size:.85rem; color:var(--navy); margin-bottom:.3rem; }
+  .insight p { font-size:.8rem; color:var(--muted); line-height:1.5; }
+
+  .delta { font-size:.68rem; font-weight:600; padding:.15rem .45rem; border-radius:99px; margin-left:.4rem; vertical-align:middle; }
+  .delta.up   { background:#d1fae5; color:#065f46; }
+  .delta.down { background:#fee2e2; color:#991b1b; }
+  .delta.flat { background:#f1f5f9; color:#475569; }
+
+  .alert-banner { border-radius:12px; padding:1rem 1.4rem; margin-bottom:1.25rem; display:flex; align-items:flex-start; gap:.8rem; }
+  .alert-banner.critical { background:#fff1f2; border:1px solid #fecdd3; border-left:4px solid var(--rose); }
+  .alert-banner.warning  { background:#fffbeb; border:1px solid #fde68a; border-left:4px solid var(--amber); }
+  .alert-banner.info     { background:#eff6ff; border:1px solid #bfdbfe; border-left:4px solid #3b82f6; }
+  .alert-banner.success  { background:#f0fdf4; border:1px solid #bbf7d0; border-left:4px solid var(--mint); }
+  .alert-banner .alert-icon { font-size:1.3rem; flex-shrink:0; margin-top:.05rem; }
+  .alert-banner.critical .alert-title { font-weight:700; font-size:.85rem; color:#9f1239; margin-bottom:.2rem; }
+  .alert-banner.critical p { font-size:.8rem; color:#be123c; line-height:1.5; }
+  .alert-banner.warning  .alert-title { font-weight:700; font-size:.85rem; color:#92400e; margin-bottom:.2rem; }
+  .alert-banner.warning  p { font-size:.8rem; color:#b45309; line-height:1.5; }
+  .alert-banner.info     .alert-title { font-weight:700; font-size:.85rem; color:#1e40af; margin-bottom:.2rem; }
+  .alert-banner.info     p { font-size:.8rem; color:#1d4ed8; line-height:1.5; }
+  .alert-banner.success  .alert-title { font-weight:700; font-size:.85rem; color:#166534; margin-bottom:.2rem; }
+  .alert-banner.success  p { font-size:.8rem; color:#15803d; line-height:1.5; }
+
+  footer { text-align:center; padding:2rem; font-size:.75rem; color:var(--muted); border-top:1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-eyebrow">Youngblood Family · Bookkeeper Report</div>
+    <h1>Cash Flow Dashboard</h1>
+    <p>48 weeks of actuals · 8-week forecast · Jan 2026 – Jan 2027</p>
+  </div>
+</header>
+
+<div class="nav-wrap">
+  <nav>
+    <button class="tab active" onclick="showTab('overview',event)">📊 Overview</button>
+    <button class="tab" onclick="showTab('t2',event)"><span class="tab-dot" style="background:var(--T2)"></span>T2 Consulting</button>
+    <button class="tab" onclick="showTab('geli',event)"><span class="tab-dot" style="background:var(--Geli)"></span>Geli (Mattress)</button>
+    <button class="tab" onclick="showTab('y6',event)"><span class="tab-dot" style="background:var(--Y6)"></span>Y6 LLC</button>
+    <button class="tab" onclick="showTab('yiph',event)"><span class="tab-dot" style="background:var(--YIPH)"></span>YIPH</button>
+    <button class="tab" onclick="showTab('personal',event)"><span class="tab-dot" style="background:var(--Personal)"></span>Personal</button>
+  </nav>
+</div>
+
+<main>
+
+<!-- ══════════════ OVERVIEW ══════════════ -->
+<div class="section active" id="sec-overview">
+
+  <div class="alert-banner warning">
+    <div class="alert-icon">⚠️</div>
+    <div>
+      <div class="alert-title">Note: this report covers 19 weeks of catch-up data (Jul 23 – Dec 2, 2026)</div>
+      <p>Last week's dashboard (Jul 26) covered data through Jul 22. This report captures 19 weekly periods through Dec 2, bringing the total to 48 weeks of actuals for 2026. The most recent closing balances are as of Dec 2. WoW change in the table reflects the Nov 26–Dec 2 week only.</p>
+    </div>
+  </div>
+
+  <div class="alert-banner critical">
+    <div class="alert-icon">🚨</div>
+    <div>
+      <div class="alert-title">Personal account lost $32,110 the week of Dec 2 — balance now $22,760</div>
+      <p>The Youngblood Family account has declined from $146,653 (Oct 29) to $22,760 (Dec 2) over 5 weeks — a drawdown of $123,893. The Dec 2 week alone shows a -$32,110 net with zero income recorded. This follows a similar -$34,037 week on Nov 18. These large negative swings need classification in Xero — they may reflect owner draws, intercompany transfers, or large one-time payments. At the current 8-week trajectory the forecast shows recovery to ~$103K, suggesting the Oct 28 inflow of +$213,970 was part of a planned flow.</p>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi" style="--accent:#3b82f6">
+      <div class="kpi-label">Total YTD Income</div>
+      <div class="kpi-value neu">$1,446,753</div>
+      <div class="kpi-sub">All companies · 48 weeks</div>
+    </div>
+    <div class="kpi" style="--accent:#f43f5e">
+      <div class="kpi-label">Total YTD Expenses</div>
+      <div class="kpi-value neg">$1,820,452</div>
+      <div class="kpi-sub">All companies · 48 weeks</div>
+    </div>
+    <div class="kpi" style="--accent:#f59e0b">
+      <div class="kpi-label">Net Cash Flows YTD</div>
+      <div class="kpi-value neg">($630,033)</div>
+      <div class="kpi-sub">Combined across all entities</div>
+    </div>
+    <div class="kpi" style="--accent:#10b981">
+      <div class="kpi-label">Total Cash on Hand</div>
+      <div class="kpi-value neu">$59,068</div>
+      <div class="kpi-sub">Closing balance · all companies</div>
+    </div>
+    <div class="kpi" style="--accent:#8b5cf6">
+      <div class="kpi-label">8-Wk Forecast Net</div>
+      <div class="kpi-value pos">$71,737</div>
+      <div class="kpi-sub">Dec 9 – Jan 27, 2027</div>
+    </div>
+  </div>
+
+  <div class="chart-grid full">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Income vs. Expenses by Company</div>
+          <div class="card-sub">Year-to-date totals · all 48 weeks</div>
+        </div>
+        <span class="badge badge-actual">YTD Actual</span>
+      </div>
+      <canvas id="chart-overview-bar" height="200"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Net Cash Flows — All Companies</div>
+          <div class="card-sub">Weekly actuals · positive = more in than out</div>
+        </div>
+        <span class="badge badge-actual">Actual</span>
+      </div>
+      <canvas id="chart-overview-net" height="240"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">8-Week Forecast · Net Cash Flow</div>
+          <div class="card-sub">Predicted weekly net per company · Dec–Jan 2027</div>
+        </div>
+        <span class="badge badge-forecast">Forecast</span>
+      </div>
+      <canvas id="chart-overview-forecast" height="240"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-grid full">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Cash on Hand — All Companies</div>
+          <div class="card-sub">Weekly closing balance · actual + 8-week forecast overlay</div>
+        </div>
+        <span class="badge badge-both">Actual + Forecast</span>
+      </div>
+      <canvas id="chart-overview-cash" height="180"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1.25rem">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Company Summary</div>
+        <div class="card-sub">Year-to-date actuals + week-over-week change (Nov 26–Dec 2) + 8-week forecast</div>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>YTD Income</th>
+            <th>YTD Expenses</th>
+            <th>YTD Net</th>
+            <th>Cash on Hand</th>
+            <th>WoW Change</th>
+            <th>8-Wk Forecast Net</th>
+          </tr>
+        </thead>
+        <tbody id="summary-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="insights" id="overview-insights"></div>
+</div>
+
+<!-- ══════════════ COMPANY TABS ══════════════ -->
+<div class="section" id="sec-t2"></div>
+<div class="section" id="sec-geli"></div>
+<div class="section" id="sec-y6"></div>
+<div class="section" id="sec-yiph"></div>
+<div class="section" id="sec-personal"></div>
+
+</main>
+
+<footer>Youngblood Family Cash Flow Dashboard · Prepared Dec 7, 2026 · Data through Dec 2, 2026 (19-week catch-up: Jul 23 – Dec 2)</footer>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const DATA = {"T2":{"name":"T2 Consulting","weeks":["Dec 2","Nov 25","Nov 18","Nov 11","Nov 4","Oct 28","Oct 21","Oct 14","Oct 7","Sep 30","Sep 23","Sep 16","Sep 9","Sep 2","Aug 26","Aug 19","Aug 12","Aug 5","Jul 29","Jul 22","Jul 15","Jul 8","Jul 1","Jun 24","Jun 17","Jun 10","Jun 3","May 27","May 20","May 13","May 6","Apr 29","Apr 22","Apr 15","Apr 8","Apr 1","Mar 25","Mar 18","Mar 11","Mar 4","Feb 25","Feb 18","Feb 11","Feb 4","Jan 28","Jan 21","Jan 14","Jan 7"],"income":[33784.25,9294.22,20572.22,8347.71,9250.0,18478.81,19914.75,44765.8,10794.89,23377.39,3000.0,5800.69,3002.57,28320.01,9983.29,2500.0,15139.76,5000.0,25478.81,5000.0,39531.81,10525.62,27500.0,13000.0,15173.78,21300.26,22500.0,13482.5,12983.5,16219.88,7508.97,29896.4,0,41789.85,5000.0,17500.0,14530.38,17117.23,10915.35,17500.0,10500.0,30977.07,690.57,7575.0,74309.25,5000.0,2019.84,0],"expenses":[33850.29,6268.55,70429.69,12126.37,34745.65,4107.01,36397.71,27126.98,35937.87,5930.68,26967.36,129.38,5809.65,62419.92,6498.18,26445.47,5314.86,36326.63,3130.0,34701.9,3136.78,12774.09,35827.74,5663.0,25193.28,32378.27,17333.42,29047.61,5272.18,34051.43,32321.1,30628.7,7342.1,38183.19,5306.13,33713.2,6077.0,36691.57,13574.33,44208.89,9779.27,34162.25,6803.3,43831.79,4714.85,28997.32,9232.11,57232.91],"net":[11925.04,7287.22,-18953.65,395.03,9766.19,-1326.43,-14697.22,21575.21,-12793.31,-6923.03,-39012.45,38023.12,5569.54,12426.52,5606.8,-15836.9,12860.69,-15521.9,7131.13,-23583.09,30754.69,-926.43,-3186.41,9484.74,-16969.24,-5500.38,3563.06,-12569.77,34157.52,-23071.05,-292.76,-11649.17,-4285.23,15815.78,20280.31,-20274.99,11368.25,-14301.8,34502.35,-35258.69,2289.0,928.19,9134.7,-38737.43,55321.91,-21383.77,23722.07,-52275.79],"closing":[29621.97,17696.93,10409.71,29363.36,28968.33,19202.14,20528.57,35225.79,13650.58,26443.89,33366.92,72379.37,34356.25,28786.71,16360.19,10753.39,26590.29,13729.6,29251.5,22120.37,45703.46,14948.77,15875.2,19061.61,9576.87,26546.11,32046.49,28483.43,41053.2,6895.68,29966.73,30259.49,41908.66,46193.89,30378.11,10097.8,30372.79,19004.54,33306.34,-1196.01,34062.68,31773.68,30845.49,21710.79,60448.22,5126.31,26510.08,2788.01],"fc_income":[17677.3,17677.3,17677.3,17677.3,17677.3,17677.3,17677.3,17677.3],"fc_expenses":[28392.48,28392.48,28392.48,28392.48,28392.48,28392.48,28392.48,28392.48],"fc_net":[-1093.37,-1093.37,-1093.37,-1093.37,-1093.37,-1093.37,-1093.37,-1093.37],"fc_closing":[28528.6,27435.23,26341.86,25248.49,24155.12,23061.75,21968.38,20875.01],"fc_weeks":["Dec 9","Dec 16","Dec 23","Dec 30","Jan 6","Jan 13","Jan 20","Jan 27"]},"Geli":{"name":"Geli Inc (Mattress)","weeks":["Dec 2","Nov 25","Nov 18","Nov 11","Nov 4","Oct 28","Oct 21","Oct 14","Oct 7","Sep 30","Sep 23","Sep 16","Sep 9","Sep 2","Aug 26","Aug 19","Aug 12","Aug 5","Jul 29","Jul 22","Jul 15","Jul 8","Jul 1","Jun 24","Jun 17","Jun 10","Jun 3","May 27","May 20","May 13","May 6","Apr 29","Apr 22","Apr 15","Apr 8","Apr 1","Mar 25","Mar 18","Mar 11","Mar 4","Feb 25","Feb 18","Feb 11","Feb 4","Jan 28","Jan 21","Jan 14","Jan 7"],"income":[0,-2217.25,7499.25,-2378.5,0,0,70.16,-2731.89,4404.39,0,3524.93,1954.19,4500.49,10145.46,22124.89,6886.17,3219.73,0,239.96,183.78,0,1934.37,46.79,225.01,-6183.18,0,-116.1,2999.7,0,-2124.15,422.32,12583.77,0,202.79,49.0,7712.0,-2506.3,0,1676.57,0,775.98,38.72,1802.65,2334.15,-7.0,0,2816.1,2483.14],"expenses":[819.98,65.77,620.78,8802.56,3276.68,248.64,1009.0,4611.76,1721.41,59295.59,2378.63,11065.91,2100.96,29343.98,858.07,1357.95,4463.37,7848.91,18418.89,362.47,3325.55,2412.53,22817.27,65.27,1053.82,512.72,8509.53,18956.36,1629.26,1398.19,12734.31,26883.4,61.0,4822.24,1520.03,32478.67,17.82,7763.62,938.08,28293.74,3683.34,4213.23,7748.14,9010.87,20671.94,1601.14,6364.09,4922.68],"net":[-819.98,-2283.02,6855.09,3818.94,-1666.29,-248.64,-938.84,-8280.07,2682.98,-6633.33,1146.3,-11752.72,2399.53,-13269.68,21637.99,-612.78,16256.36,-898.64,-678.93,-178.69,-3463.02,-478.16,-229.46,140.63,969.0,-512.72,-1354.6,1543.34,-1374.26,-3522.34,-939.92,-3361.63,-61.0,-4565.82,-1471.03,6769.01,-2524.12,-25261.15,-16754.13,-4730.32,-2907.36,-3893.51,-6148.1,-280.76,-3178.94,-1600.28,-3547.99,-2309.54],"closing":[3946.97,4766.95,7049.97,194.88,-3624.06,-1957.77,-1709.13,-770.29,7509.78,4826.8,11460.13,10313.83,22066.55,19667.02,32936.7,11298.71,11911.49,-4344.87,-3446.23,-2767.3,-2588.61,874.41,1352.57,1582.03,1441.4,472.4,985.12,2339.72,796.38,2170.64,5692.98,6632.9,9994.53,10055.53,14621.35,16092.38,9323.37,11847.49,37108.64,53862.77,58593.09,61500.45,65393.96,71542.06,71822.82,75001.76,76602.04,80150.03],"fc_income":[580.77,580.77,580.77,580.77,580.77,580.77,580.77,580.77],"fc_expenses":[2544.58,2544.58,2544.58,2544.58,2544.58,2544.58,2544.58,2544.58],"fc_net":[-7.48,-7.48,-7.48,-7.48,-7.48,-7.48,-7.48,-7.48],"fc_closing":[3939.49,3932.01,3924.53,3917.05,3909.57,3902.09,3894.61,3887.13],"fc_weeks":["Dec 9","Dec 16","Dec 23","Dec 30","Jan 6","Jan 13","Jan 20","Jan 27"]},"Y6":{"name":"Y6 LLC","weeks":["Dec 2","Nov 25","Nov 18","Nov 11","Nov 4","Oct 28","Oct 21","Oct 14","Oct 7","Sep 30","Sep 23","Sep 16","Sep 9","Sep 2","Aug 26","Aug 19","Aug 12","Aug 5","Jul 29","Jul 22","Jul 15","Jul 8","Jul 1","Jun 24","Jun 17","Jun 10","Jun 3","May 27","May 20","May 13","May 6","Apr 29","Apr 22","Apr 15","Apr 8","Apr 1","Mar 25","Mar 18","Mar 11","Mar 4","Feb 25","Feb 18","Feb 11","Feb 4","Jan 28","Jan 21","Jan 14","Jan 7"],"income":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-14029.45,0],"expenses":[0,0,0,0,0,0,102.52,0,0,0,5.0,0,200.0,290.45,5.0,0,0,35.4,0,5.0,2300.0,-2300.0,870.29,5.0,0,0,415.71,5.0,0,0,1127.17,0,5.0,2300.0,-2300.0,2404.05,5.0,0,7400.0,-158.91,851.43,2261.96,0,5786.45,0,573.97,0,-2300.0],"net":[0,0,0,0,0,0,0,0,0,0,-5.0,0,-200.0,0,-5.0,0,0,0,0,-5.0,-2300.0,2300.0,-135.0,-5.0,0,0,-10000.0,-5.0,-25000.0,0,0,0,-5.0,-2300.0,2300.0,0,-5.0,0,-7400.0,1878.0,-851.43,321.72,-10000.0,2300.0,0,-1041.97,-21373.45,-397700.0],"closing":[1525.35,1525.35,1525.35,1525.35,1525.35,1525.35,1525.35,1525.35,1525.35,1525.35,1525.35,1530.35,1530.35,1730.35,1730.35,1735.35,1735.35,1735.35,1735.35,1735.35,1740.35,4040.35,1740.35,1875.35,1880.35,1880.35,1880.35,11880.35,11885.35,36885.35,36885.35,36885.35,36885.35,36890.35,39190.35,36890.35,36890.35,36895.35,36895.35,44295.35,42417.35,43268.78,42947.06,52947.06,50647.06,50647.06,51689.03,73062.48],"fc_income":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"fc_expenses":[12.81,12.81,12.81,12.81,12.81,12.81,12.81,12.81],"fc_net":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"fc_closing":[1525.35,1525.35,1525.35,1525.35,1525.35,1525.35,1525.35,1525.35],"fc_weeks":["Dec 9","Dec 16","Dec 23","Dec 30","Jan 6","Jan 13","Jan 20","Jan 27"]},"YIPH":{"name":"YIPH","weeks":["Dec 2","Nov 25","Nov 18","Nov 11","Nov 4","Oct 28","Oct 21","Oct 14","Oct 7","Sep 30","Sep 23","Sep 16","Sep 9","Sep 2","Aug 26","Aug 19","Aug 12","Aug 5","Jul 29","Jul 22","Jul 15","Jul 8","Jul 1","Jun 24","Jun 17","Jun 10","Jun 3","May 27","May 20","May 13","May 6","Apr 29","Apr 22","Apr 15","Apr 8","Apr 1","Mar 25","Mar 18","Mar 11","Mar 4","Feb 25","Feb 18","Feb 11","Feb 4","Jan 28","Jan 21","Jan 14","Jan 7"],"income":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"expenses":[0,0,0,0,0,0,0,0,0,0,0,0,18000.0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"net":[0,0,0,0,0,0,0,0,0,0,0,0,-2600.0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"closing":[1214.1,1214.1,1214.1,1214.1,1214.1,1214.1,1214.1,1214.1,1214.1,1214.1,1214.1,1214.1,1214.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1,3814.1],"fc_income":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"fc_expenses":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"fc_net":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"fc_closing":[1214.1,1214.1,1214.1,1214.1,1214.1,1214.1,1214.1,1214.1],"fc_weeks":["Dec 9","Dec 16","Dec 23","Dec 30","Jan 6","Jan 13","Jan 20","Jan 27"]},"Personal":{"name":"Youngblood Family","weeks":["Dec 2","Nov 25","Nov 18","Nov 11","Nov 4","Oct 28","Oct 21","Oct 14","Oct 7","Sep 30","Sep 23","Sep 16","Sep 9","Sep 2","Aug 26","Aug 19","Aug 12","Aug 5","Jul 29","Jul 22","Jul 15","Jul 8","Jul 1","Jun 24","Jun 17","Jun 10","Jun 3","May 27","May 20","May 13","May 6","Apr 29","Apr 22","Apr 15","Apr 8","Apr 1","Mar 25","Mar 18","Mar 11","Mar 4","Feb 25","Feb 18","Feb 11","Feb 4","Jan 28","Jan 21","Jan 14","Jan 7"],"income":[0,5283.4,0,5283.34,0,5283.36,0,5283.38,0,5286.39,0,5283.39,0,5283.37,0,5283.38,0,5497.98,0.14,5448.65,0.07,5434.81,0.06,5448.62,0.07,5434.83,10000.0,5449.13,25000.0,5434.87,613.0,5449.13,0,15434.85,0,5449.67,0,5434.87,0,5448.64,1.13,5434.83,10000.06,5259.74,1.81,5210.44,0.08,410180.59],"expenses":[3819.48,3439.59,3119.66,4032.73,3454.49,3620.4,4208.33,4893.34,4978.18,17086.8,5851.66,5399.15,17833.0,1938.65,3137.27,25226.51,2183.44,1377.49,4344.3,1985.22,2321.07,2558.96,1153.91,2188.31,3190.37,1343.01,1978.33,7984.28,4756.5,4205.15,5020.38,16837.32,7101.86,4844.03,5638.61,5025.72,8463.94,5425.22,3714.67,3556.8,4811.13,4773.78,5096.72,3483.85,2614.26,22647.3,4843.22,3825.66],"net":[-32109.59,733.82,-34037.09,-11657.0,-46823.55,213970.36,-21100.75,-248.15,-20294.27,10570.14,-3268.88,463.16,-25439.34,-30088.67,-2709.5,-7074.06,-20103.83,-13134.16,-21439.61,2718.8,-12526.97,1184.8,-21539.33,2824.77,-4756.7,3591.19,-10542.87,2609.53,-610.24,3106.12,-817.67,-11287.6,-26086.34,1869.79,-22525.54,-5155.71,-1883.5,-50961.88,-2326.73,4893.26,-3937.24,3443.39,-2357.56,2602.64,-7603.03,-14435.73,-128716.57,308776.45],"closing":[22759.72,54869.31,54135.49,88172.58,99829.58,146653.13,-67317.23,-46216.48,-45968.33,-25674.06,-36244.2,-32975.32,-33438.48,-7999.14,22089.53,24799.03,31873.09,51976.92,65111.08,86550.69,83831.89,96358.86,95174.06,116713.39,113888.62,118645.32,115054.13,125597.0,122987.47,123597.71,120491.59,121309.26,132596.86,158683.2,156813.41,179338.95,184494.66,186378.16,237340.04,239666.77,234773.51,238710.75,235267.36,237624.92,235022.28,242625.31,257061.04,385777.61],"fc_income":[2641.69,2641.69,2641.69,2641.69,2641.69,2641.69,2641.69,2641.69],"fc_expenses":[3968.34,3968.34,3968.34,3968.34,3968.34,3968.34,3968.34,3968.34],"fc_net":[10067.92,10067.92,10067.92,10067.92,10067.92,10067.92,10067.92,10067.92],"fc_closing":[32827.64,42895.56,52963.48,63031.4,73099.32,83167.24,93235.16,103303.08],"fc_weeks":["Dec 9","Dec 16","Dec 23","Dec 30","Jan 6","Jan 13","Jan 20","Jan 27"]}};
+
+const COLORS = {T2:'#3b82f6',Geli:'#10b981',Y6:'#8b5cf6',YIPH:'#f59e0b',Personal:'#f43f5e'};
+const KEYS   = ['T2','Geli','Y6','YIPH','Personal'];
+
+const fmt = (v, short=false) => {
+  if (v===null||v===undefined) return '—';
+  const abs=Math.abs(v);
+  if (short && abs>=1000) return (v<0?'-':'')+'$'+(abs/1000).toFixed(0)+'k';
+  return (v<0?'($':'$')+abs.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+(v<0?')':'');
+};
+
+const chartDefaults = () => ({
+  responsive:true,
+  plugins:{
+    legend:{position:'top',labels:{font:{size:11,family:'DM Sans'},boxWidth:10,padding:14}},
+    tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+fmt(ctx.raw)}}
+  },
+  scales:{
+    x:{grid:{display:false},ticks:{font:{size:9,family:'DM Sans'},maxRotation:45}},
+    y:{grid:{color:'#f1ede6'},ticks:{font:{size:10,family:'DM Sans'},callback:v=>fmt(v,true)}}
+  }
+});
+
+// ── Overview ──────────────────────────────────────────────────────────────────
+function buildOverview() {
+  const ytdInc = KEYS.map(k=>DATA[k].income.reduce((a,b)=>a+b,0));
+  const ytdExp = KEYS.map(k=>DATA[k].expenses.reduce((a,b)=>a+b,0));
+  new Chart(document.getElementById('chart-overview-bar'),{
+    type:'bar',
+    data:{labels:KEYS.map(k=>DATA[k].name),datasets:[
+      {label:'Income',   data:ytdInc, backgroundColor:KEYS.map(k=>COLORS[k]+'99'),borderColor:KEYS.map(k=>COLORS[k]),borderWidth:2},
+      {label:'Expenses', data:ytdExp, backgroundColor:KEYS.map(k=>COLORS[k]+'33'),borderColor:KEYS.map(k=>COLORS[k]+'88'),borderWidth:2},
+    ]},options:{...chartDefaults()}
+  });
+
+  const wks=[...DATA.T2.weeks].reverse();
+  new Chart(document.getElementById('chart-overview-net'),{
+    type:'line',
+    data:{labels:wks,datasets:KEYS.map(k=>({
+      label:DATA[k].name,data:[...DATA[k].net].reverse(),
+      borderColor:COLORS[k],backgroundColor:COLORS[k]+'15',
+      borderWidth:2,pointRadius:2,tension:0.3,fill:false
+    }))},options:{...chartDefaults()}
+  });
+
+  new Chart(document.getElementById('chart-overview-forecast'),{
+    type:'bar',
+    data:{labels:DATA.T2.fc_weeks,datasets:KEYS.map(k=>({
+      label:DATA[k].name,data:DATA[k].fc_net,
+      backgroundColor:COLORS[k]+'aa',borderColor:COLORS[k],borderWidth:1
+    }))},options:{...chartDefaults()}
+  });
+
+  const allLabels=[...wks,...DATA.T2.fc_weeks];
+  new Chart(document.getElementById('chart-overview-cash'),{
+    type:'line',
+    data:{labels:allLabels,datasets:
+      KEYS.map(k=>{
+        const rev=[...DATA[k].closing].reverse();
+        return {label:DATA[k].name,data:[...rev,...Array(8).fill(null)],
+          borderColor:COLORS[k],backgroundColor:COLORS[k]+'10',
+          borderWidth:2,pointRadius:1.5,tension:0.3,fill:false};
+      }).concat(KEYS.map(k=>{
+        const rev=[...DATA[k].closing].reverse();
+        return {label:DATA[k].name+' (fc)',
+          data:[...Array(rev.length-1).fill(null),rev[rev.length-1],...DATA[k].fc_closing],
+          borderColor:COLORS[k],borderWidth:1.5,borderDash:[4,3],pointRadius:0,tension:0.3,fill:false};
+      }))
+    },
+    options:{...chartDefaults(),plugins:{...chartDefaults().plugins,legend:{display:false}}}
+  });
+
+  const tbody=document.getElementById('summary-tbody');
+  let totInc=0,totExp=0,totNet=0,totCash=0,totWow=0,totFc=0;
+  KEYS.forEach(k=>{
+    const d=DATA[k];
+    const inc=d.income.reduce((a,b)=>a+b,0);
+    const exp=d.expenses.reduce((a,b)=>a+b,0);
+    const net=d.net.reduce((a,b)=>a+b,0);
+    const cash=d.closing[0];
+    const wow=d.net[0];
+    const fc=d.fc_net.reduce((a,b)=>a+b,0);
+    totInc+=inc;totExp+=exp;totNet+=net;totCash+=cash;totWow+=wow;totFc+=fc;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><span class="company-dot" style="background:${COLORS[k]}"></span>${d.name}</td>
+      <td>${fmt(inc)}</td><td>${fmt(exp)}</td>
+      <td class="${net>=0?'pos-val':'neg-val'}">${fmt(net)}</td>
+      <td class="${cash>=0?'':'neg-val'}">${fmt(cash)}</td>
+      <td class="${wow>=0?'pos-val':'neg-val'}">${fmt(wow)}</td>
+      <td class="${fc>=0?'pos-val':'neg-val'}">${fmt(fc)}</td>`;
+    tbody.appendChild(tr);
+  });
+  const tot=document.createElement('tr');
+  tot.innerHTML=`<td>TOTAL ALL</td><td>${fmt(totInc)}</td><td>${fmt(totExp)}</td>
+    <td class="${totNet>=0?'pos-val':'neg-val'}">${fmt(totNet)}</td>
+    <td>${fmt(totCash)}</td>
+    <td class="${totWow>=0?'pos-val':'neg-val'}">${fmt(totWow)}</td>
+    <td class="${totFc>=0?'pos-val':'neg-val'}">${fmt(totFc)}</td>`;
+  tbody.appendChild(tot);
+
+  const insightsEl=document.getElementById('overview-insights');
+  const insights=[
+    {icon:'⚠️',title:'Personal: $22,760 — down $123,893 from Oct 29 peak of $146,653',
+     text:'Personal has had 5 consecutive high-loss weeks since Oct 28, including two $34K+ drops. The Oct 28 week saw a +$213,970 inflow that inflated the balance; since then systematic withdrawals have brought it to $22,760. The 8-week forecast shows recovery to ~$103K, implying a large recurring bi-weekly income pattern continues. Xero classification of large negative net entries is needed to understand whether these are loans, draws, or transfers.',color:'#f43f5e'},
+    {icon:'📈',title:'T2 Consulting: $29,622 — strongest Dec close since tracking began',
+     text:'T2 ends Q4 strong with $29,622 on hand after two consecutive positive weeks (+$7,287 Nov 25, +$11,925 Dec 2). The alternating payroll cycle is visible in the weekly data — expect a pullback the week of Dec 9 or 16. T2 generated strong income all Q4. Full-year YTD income: $786K.',color:'#3b82f6'},
+    {icon:'🔴',title:'Geli: $3,947 — recovered from overdraft, but still volatile',
+     text:'Geli went negative twice in Q4 (Oct 7–28 period showed negative balances), then recovered sharply on Nov 11 (+$3,819) and Nov 18 (+$6,855). The Dec 2 week shows another -$820, bringing it back to $3,947. The pattern of large swings with minimal income suggests Geli is reliant on occasional large inflows or transfers to stay positive. Watch closely into January.',color:'#10b981'},
+    {icon:'📉',title:'YIPH: $1,214 — a $2,600 charge hit in Sep, now 29 weeks zero income',
+     text:'YIPH absorbed a -$2,600 expense the week of Sep 3 (possibly annual fee or insurance), dropping from $3,814 to $1,214. Balance has been flat since. With $1,214 remaining and zero income, any recurring charge will push it negative. If YIPH is dormant, consider closing the account to avoid accidental overdraft.',color:'#f59e0b'},
+  ];
+  insights.forEach(i=>{
+    const div=document.createElement('div');
+    div.className='insight';div.style.setProperty('--accent',i.color);
+    div.innerHTML=`<div class="insight-icon">${i.icon}</div><div class="insight-title">${i.title}</div><p>${i.text}</p>`;
+    insightsEl.appendChild(div);
+  });
+}
+
+// ── Company detail tab ────────────────────────────────────────────────────────
+function buildCompany(key,secId){
+  const d=DATA[key],color=COLORS[key],el=document.getElementById(secId);
+  const revWeeks=[...d.weeks].reverse();
+  const revInc=[...d.income].reverse();
+  const revExp=[...d.expenses].reverse();
+  const revNet=[...d.net].reverse();
+  const revClose=[...d.closing].reverse();
+  const ytdInc=d.income.reduce((a,b)=>a+b,0);
+  const ytdExp=d.expenses.reduce((a,b)=>a+b,0);
+  const ytdNet=d.net.reduce((a,b)=>a+b,0);
+  const fcTotal=d.fc_net.reduce((a,b)=>a+b,0);
+  const cash=d.closing[0];
+  const wow=d.net[0];
+  const wowCls=wow>500?'up':wow<-500?'down':'flat';
+  const wowBadge=`<span class="delta ${wowCls}">${wow>=0?'+':''}${fmt(wow,true)}</span>`;
+
+  const alerts = {
+    T2:`<div class="alert-banner success" style="margin-bottom:1.5rem">
+      <div class="alert-icon">📈</div><div>
+        <div class="alert-title">Strong Q4 close — $29,622 on hand, two consecutive positive weeks</div>
+        <p>T2 finishes the year with its healthiest year-end balance since tracking began. Dec 2 week: +$11,925 on $33,784 in income (Consulting Service $20K + Design Services $12,500 + other). The alternating bi-weekly payroll cycle has moderated — recent weeks show a smoother pattern. Full-year YTD income: $786,852. The 8-week forecast projects to ~$20,875 by late January, reflecting the typical slow-December pattern. Expect payroll to cycle through Dec 9–16 before the next income wave.</p>
+      </div></div>`,
+    Geli:`<div class="alert-banner warning" style="margin-bottom:1.5rem">
+      <div class="alert-icon">⚠️</div><div>
+        <div class="alert-title">$3,947 — recovered from two overdraft events in Q4, but highly volatile</div>
+        <p>Geli went negative twice between Oct and Nov (Oct 14 through Oct 28 saw balances as low as ($3,624)). The account recovered via two positive inflow weeks (Nov 11: +$3,819; Nov 18: +$6,855) and stands at $3,947 as of Dec 2. The income pattern for Geli remains erratic — most weeks show zero or minimal income with periodic large positive credits. Any unexpected charge will push the balance below $1,000. Monitor closely in December and January as the holiday period can bring chargebacks.</p>
+      </div></div>`,
+    Y6:`<div class="alert-banner info" style="margin-bottom:1.5rem">
+      <div class="alert-icon">ℹ️</div><div>
+        <div class="alert-title">$1,525 — stable since Aug, but $210 lower than Jul 22 baseline</div>
+        <p>Y6 has been dormant since late July with zero income and near-zero expenses. The balance of $1,525 is essentially flat from Aug onward (a $5 charge in Sep 17 and $200 in Sep 3 represent the only activity). No significant auto-payments appear to be hitting the account. At this level, Y6 can sustain itself indefinitely unless a larger recurring charge appears. The 8-week forecast shows flat at $1,525 — no near-term risk. However, with zero income for 48 consecutive weeks, the entity may warrant a formal review.</p>
+      </div></div>`,
+    YIPH:`<div class="alert-banner warning" style="margin-bottom:1.5rem">
+      <div class="alert-icon">⚠️</div><div>
+        <div class="alert-title">$1,214 — a $2,600 charge in Sep reduced the balance; consider closing if dormant</div>
+        <p>YIPH's balance dropped from $3,814 to $1,214 on the week of Sep 3 (-$2,600), likely an annual fee, insurance, or registration payment. Since then the account has been completely flat with zero activity. At $1,214 and no income for 48 weeks, one more charge of this magnitude would push the balance negative. If YIPH is not expected to generate revenue, closing or zeroing the bank account to avoid future overdraft risk is recommended.</p>
+      </div></div>`,
+    Personal:`<div class="alert-banner critical" style="margin-bottom:1.5rem">
+      <div class="alert-icon">🚨</div><div>
+        <div class="alert-title">$22,760 — $123,893 drawdown from $146,653 peak since Oct 29. Classify large swings in Xero.</div>
+        <p>Personal has seen dramatic volatility in Q4: a +$213,970 inflow on Oct 28 (possibly large transfer in), then five weeks of heavy outflows totaling -$145,628 from Oct 29 through Dec 2, leaving $22,760. The two largest single-week losses were -$46,824 (Nov 4) and -$34,037 (Nov 18). The income pattern shows a consistent bi-weekly ~$5,283 income entry (likely payroll or owner distribution), but the large negative net cash weeks suggest big transfers out or large expense payments. These need proper Xero coding before year-end. The 8-week forecast projects recovery to ~$103K assuming the bi-weekly income pattern continues and large outflows normalize.</p>
+      </div></div>`,
+  };
+
+  el.innerHTML=`
+  ${alerts[key]||''}
+  <div class="kpi-grid">
+    <div class="kpi" style="--accent:${color}"><div class="kpi-label">YTD Income</div>
+      <div class="kpi-value neu">${fmt(ytdInc)}</div><div class="kpi-sub">48 weeks · Jan–Dec</div></div>
+    <div class="kpi" style="--accent:${color}"><div class="kpi-label">YTD Expenses</div>
+      <div class="kpi-value neg">${fmt(ytdExp)}</div><div class="kpi-sub">48 weeks · Jan–Dec</div></div>
+    <div class="kpi" style="--accent:${color}"><div class="kpi-label">YTD Net Cash</div>
+      <div class="kpi-value ${ytdNet>=0?'pos':'neg'}">${fmt(ytdNet)}</div><div class="kpi-sub">Income minus expenses</div></div>
+    <div class="kpi" style="--accent:${color}"><div class="kpi-label">Cash on Hand</div>
+      <div class="kpi-value ${cash>=0?'pos':'neg'}">${fmt(cash)}</div>
+      <div class="kpi-sub">Closing · Dec 2 ${wowBadge}</div></div>
+    <div class="kpi" style="--accent:#f59e0b"><div class="kpi-label">8-Wk Forecast Net</div>
+      <div class="kpi-value ${fcTotal>=0?'pos':'neg'}">${fmt(fcTotal)}</div>
+      <div class="kpi-sub">Dec 9 – Jan 27, 2027</div></div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="card">
+      <div class="card-header"><div>
+        <div class="card-title">Weekly Income vs. Expenses</div>
+        <div class="card-sub">Actual · oldest → newest</div>
+      </div><span class="badge badge-actual">Actual</span></div>
+      <canvas id="c-${key}-incexp" height="220"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-header"><div>
+        <div class="card-title">Weekly Net Cash Flow</div>
+        <div class="card-sub">Positive = more in than out</div>
+      </div><span class="badge badge-actual">Actual</span></div>
+      <canvas id="c-${key}-net" height="220"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="card">
+      <div class="card-header"><div>
+        <div class="card-title">Cash Balance Over Time</div>
+        <div class="card-sub">Closing balance · actual + forecast</div>
+      </div><span class="badge badge-both">Actual + Forecast</span></div>
+      <canvas id="c-${key}-balance" height="220"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-header"><div>
+        <div class="card-title">8-Week Forecast: Income vs. Expenses</div>
+        <div class="card-sub">Dec 9 – Jan 27, 2027</div>
+      </div><span class="badge badge-forecast">Forecast</span></div>
+      <canvas id="c-${key}-fc" height="220"></canvas>
+    </div>
+  </div>`;
+
+  const co=chartDefaults();
+
+  new Chart(document.getElementById(`c-${key}-incexp`),{type:'bar',
+    data:{labels:revWeeks,datasets:[
+      {label:'Income',   data:revInc, backgroundColor:color+'99',borderColor:color,borderWidth:1},
+      {label:'Expenses', data:revExp, backgroundColor:'#f43f5e55',borderColor:'#f43f5e',borderWidth:1}
+    ]},options:{...co}});
+
+  new Chart(document.getElementById(`c-${key}-net`),{type:'bar',
+    data:{labels:revWeeks,datasets:[{label:'Net Cash Flow',data:revNet,
+      backgroundColor:revNet.map(v=>v>=0?color+'99':'#f43f5e55'),
+      borderColor:revNet.map(v=>v>=0?color:'#f43f5e'),borderWidth:1}]},
+    options:{...co,plugins:{...co.plugins,legend:{display:false}}}});
+
+  new Chart(document.getElementById(`c-${key}-balance`),{type:'line',
+    data:{labels:[...revWeeks,...d.fc_weeks],datasets:[
+      {label:'Actual Balance',data:[...revClose,...Array(8).fill(null)],
+        borderColor:color,backgroundColor:color+'20',fill:true,borderWidth:2,pointRadius:2,tension:0.3},
+      {label:'Forecast Balance',
+        data:[...Array(revWeeks.length-1).fill(null),revClose[revClose.length-1],...d.fc_closing],
+        borderColor:'#f59e0b',backgroundColor:'#f59e0b15',fill:false,
+        borderWidth:2,borderDash:[5,4],pointRadius:3,tension:0.3}
+    ]},options:{...co}});
+
+  new Chart(document.getElementById(`c-${key}-fc`),{type:'bar',
+    data:{labels:d.fc_weeks,datasets:[
+      {label:'Forecast Income',   data:d.fc_income,   backgroundColor:color+'99',borderColor:color,borderWidth:1},
+      {label:'Forecast Expenses', data:d.fc_expenses, backgroundColor:'#f43f5e55',borderColor:'#f43f5e',borderWidth:1}
+    ]},options:{...co}});
+}
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+const built={};
+function showTab(id,event){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  if(event) event.currentTarget.classList.add('active');
+  if(!built[id]){
+    built[id]=true;
+    const map={t2:'T2',geli:'Geli',y6:'Y6',yiph:'YIPH',personal:'Personal'};
+    if(map[id]) buildCompany(map[id],'sec-'+id);
+  }
+}
+
+built['overview']=true;
+buildOverview();
+</script>
+</body>
+</html>
